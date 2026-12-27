@@ -1,5 +1,7 @@
 """P2 regression: attribution, full history and independent unknown evidence."""
 import json
+import sqlite3
+from unittest.mock import Mock
 from pathlib import Path
 import tempfile
 import threading
@@ -18,7 +20,28 @@ class Diagnostics(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
         self.b=RosBackend(output_dir=Path(self.tmp.name)/'session')
+        self.addCleanup(self.b.close)
         self.b.connection_update(connected=True,reason='fixture')
+
+    def test_close_preserves_final_transport_event_and_releases_sqlite(self):
+        self.b.transport = Mock()
+        self.b.transport.close.side_effect = lambda: self.b._event("FINAL", "shutdown")
+        self.b.close()
+        self.b.close()
+        self.b.transport.close.assert_called_once_with()
+        with self.assertRaises(sqlite3.ProgrammingError):
+            self.b.journal.db.execute("SELECT 1")
+        events = (self.b.output_dir / "events.jsonl").read_text(encoding="utf-8")
+        self.assertEqual(json.loads(events.splitlines()[-1])["message"], "shutdown")
+
+    def test_transport_error_does_not_leak_the_database(self):
+        self.b.transport = Mock()
+        self.b.transport.close.side_effect = RuntimeError("shutdown failed")
+        with self.assertRaisesRegex(RuntimeError, "shutdown failed"):
+            self.b.close()
+        with self.assertRaises(sqlite3.ProgrammingError):
+            self.b.journal.db.execute("SELECT 1")
+
     def link(self, parent=A, child=B, fjt=C, task='task-1'):
         self.b.declare_trace(dict(execute_goal_id=parent,pick_goal_id=child,fjt_goal_id=fjt,task_id=task),'/fixture')
     def test_full_persistent_query_survives_live_window_and_paginates(self):

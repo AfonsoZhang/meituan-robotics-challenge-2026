@@ -14,6 +14,7 @@ class Telemetry(unittest.TestCase):
     def setUp(self):
         self.now = 100.
         self.backend = RosBackend(RosConfig(domain_id=94), clock=lambda: self.now, wall_clock=lambda: self.now)
+        self.addCleanup(self.backend.close)
         self.backend.transport = Transport()
         self.backend.connection_update(connected=True, action_ready=True, stop_ready=True)
 

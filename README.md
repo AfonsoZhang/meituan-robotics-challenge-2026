@@ -1,5 +1,26 @@
 # 美团第四届低空经济与具身智能挑战赛 · 2026
 
+AUBO S3 电池搬运项目，涵盖视觉定位、任务状态机集成和 Web 操作台。我负责系统集成与验收，参与统一启动、接口核对、异常复现和现场联调，并开发操作台。
+
+[57 秒仿真演示](https://github.com/AfonsoZhang/meituan-robotics-challenge-2026/releases/download/demo-v1.0.0/demo.mp4) · [技术报告](docs/技术报告.pdf) · [操作台](webui/README.md) · [项目入口](#项目入口)
+
+[![黄块钩取与放置的仿真画面](docs/assets/demo-preview.png)](https://github.com/AfonsoZhang/meituan-robotics-challenge-2026/releases/tag/demo-v1.0.0)
+
+## 验证范围
+
+| 环境 | 已有证据 | 适用范围 |
+|---|---|---|
+| Gazebo 仿真 | [单块黄块放至 P1](demo/SETUP.md)，落点误差 2.25 mm，内框覆盖率 84.4% | 仅对应视频中的开环仿真 |
+| 操作台联调 | [C++ Mock 与 Fake Hardware 检查](docs/web-ui.md)，显示 Task、PickPlace、FJT 的状态和事件 | 未接入的模块显示未知，完整链路仍需现场记录 |
+| 实机 | [八阶段清单](docs/hardware-vision-plan.md#real-hardware-acceptance-20261014)记录了 2026-10-17 参与者对单块、三块和重复运行完成情况的确认 | 缺少逐次日志、执行版本和原始视频，无法独立核算现场成功率与误差 |
+
+### Web UI 版本
+
+个人仓 [PR #1 的快照](https://github.com/AfonsoZhang/meituan-robotics-challenge-2026/tree/70ef60e4c48e1e006e6659ce8a62cfde76f70ae3/webui)与[此前的主分支](https://github.com/AfonsoZhang/meituan-robotics-challenge-2026/tree/7ed93ca3cf723a3cc9152af0e414dfa4ac9e4380/webui)已包含相同的操作台代码和测试。该目录仅 README、来源清单和遥测契约有差异。团队仓已合并 [Mock 接入 #8](https://github.com/F1u0rite/meituan_challenge_ws/pull/8)、[取消处理 #15](https://github.com/F1u0rite/meituan_challenge_ws/pull/15) 和 [P0–P2 操作台 #16](https://github.com/F1u0rite/meituan_challenge_ws/pull/16)。这些链接记录历史合并情况，实际部署版本需另行核对。
+
+<details>
+<summary>展开 2026 年 9–10 月的开发记录、版本与历史问题</summary>
+
 **报告驱动版本补齐（2026-10-15）：** 按 USER-HW-20261015-15 将[技术报告](docs/技术报告.md)中的驱动待补项填为 `aubo_ros2_driver@53aab837`（Jazzy 部署基线，TEAMMATE-SDK-20261011），并同步 [PDF](docs/技术报告.pdf)。
 
 **报告表述精简（2026-10-15）：** 按 USER-HW-20261015-13 精简[技术报告](docs/技术报告.md)中的重复防御性说明，直接陈述方法与验证结果；按 USER-HW-20261015-14 删除 RealSense 软件版本待补项。[PDF](docs/技术报告.pdf)同步更新。
@@ -106,6 +127,8 @@
 
 **视觉回放自然退出补验（10 月 12 日）：** `dc76a0b…` 的适配器57项、公开视觉80项通过，1项私有数据跳过；原生安装程序两次4/4自然退出、两次中途2帧后SIGINT退出均为0，无订阅者等待超时明确失败。新增私有V4.1/V4.2入口均在处理帧前缺目录/数据失败，默认零等待可靠性、colcon零收集和真实FSM消费仍未关闭；四例首次图节点名UNKNOWN，不扩大节点身份结论。486文件与清理见[回放增量验收](docs/vision-replay-acceptance.md)（TEAMMATE-VISIONREPLAY-20261012；ENV-VISION-REPLAY-20261012）。该段为先前固定提交的视觉验收；08:00后的C++ Mock/Web UI已另行部分验收，见[当前状态](docs/current-status.md)。
 
+</details>
+
 ## 项目入口
 
 - [技术方案报告 v0.4（讨论稿）](docs/技术报告.md)：本轮补充 PETG 功能段直接装机及安装盘削平事实，区分原始 CAD 图与实机加工结构（USER-EE-20261015）。
@@ -183,7 +206,7 @@ meituan-robotics-challenge-2026/
 
 2026-09-06 用户提出引入仿真，并指定 S3 模型来源为 `AuboRobot/aubo_description` 的 `urdf/` 目录（USER-SIM-20260906-01）。该仓库确有 `urdf/aubo_S3.urdf`（`aubo_S3_10`、`aubo_S3_T0` 是指向它的符号链接），但不含末端工具帧、`<gazebo>`/`<transmission>` 与 `config/`，许可证状态存在冲突（package.xml 写 BSD，仓库无 LICENSE 文件）。用该名义模型与底图矢量坐标实算：各目标位距底座参考圆圆心 287–527 mm，在工具轴竖直向下、法兰高度 150 mm 与 250 mm 两档均可解，**运动学可达性不是瓶颈**；该结论未含碰撞、工具长度与实机 DH 校准。同日用户选定仿真栈为 **Gazebo + ROS 2**，本轮覆盖可达性与碰撞、相机 RGB-D 合成图、三块序列端到端，接触物理先只做钩取，模型暂不归档（USER-SIM-20260906-02）。同日已完成环境搭建：ROS 2 Humble + Gazebo Classic 11.10.2 装好，工作空间 `~/aubo_ros2_ws`，自建 overlay 包 `meituan_sim` 补齐上游缺的 Gazebo 接线；`ros2 launch` 单条命令即可 spawn S3 并由 `joint_trajectory_controller` 驱动六轴（误差 < 1e-4 rad），且零位 TF 与本项目独立 FK 结果一致、可达性求解在仿真中复核通过（ENV-SIM-20260906）。场景资产已建：底图（贴图由归档 PDF 渲染）与 4 块道具电池按底图矢量坐标生成，p1/p2 两个任务页可切换；p2 的 4 个电池位与 P1–P3 共 7 个目标位在工具竖直向下、法兰高 250 mm 约束下实测可达，xy 误差 ≤0.71 mm 且电池零位移。D435i 已按眼在手上建模并出 RGB-D：视场与官方规格一致，深度中心读数与 TF 真值差恰好 50 mm（等于电池本体高度），反投影到基座系落在电池顶面 z=0.0500 与台面 z≈0.000，四色均可分。由此定量确认观察位窗口被相机最小深度 280 mm 与可达性两头夹住。颜色分割与定位管线已建为独立包 `meituan_vision`（不依赖仿真，接实机只需 remap 话题）并跑通回归：4 块电池 × 4 个观察位共 16 次检测全部检出、零误检，相对底图真值定位误差 0.8–1.9 mm，跨视角最大分散 ≤2.86 mm——相对内框 70% 覆盖率 ±17 mm 的容差，仿真条件下视觉不是精度瓶颈。但阈值与外参均取自仿真，实机须重标后重跑同一套回归。钩具已建模（固定被动钩，舌宽 44 mm 由仿真定出）：单块钩取搬运验证达标，落点误差 3.5 mm、序列第一块内框覆盖率 84%；固定被动钩在仿真中可直接完成物理提举，无需抓取插件。三块连续序列已跑通：给 IK 加了碰撞代价（原实现会解到钩具贴大臂的自碰位形），461 个路点全程无碰撞；六次重复中黄→P1 与绿→P2 均 6/6 达标（内框覆盖率 84% / 77%），蓝→P3 仅 2/6。蓝块失败已定位为滑脱而非碰撞：舌宽 44 mm 在 50 mm 开口内只剩 ±3 mm 横向余量，小于控制器 4–6 mm 的跟踪误差；降速与加驻留均未解决。下一步做视觉闭环插入——本项目视觉定位精度 0.8–1.9 mm 远小于该余量，这也反过来论证了眼在手上视觉的必要性（Q16）。详见 [仿真方案](docs/simulation-plan.md)。
 
-## 下一步
+## 历史联调计划与遗留问题
 
 软件工作按 USER-HW-20261011 与 TEAMMATE-FSM-20261011 推进：已在独立 Ubuntu 24.04 / Jazzy 容器完成固定版本离线回归与独立 Fake 轨迹验收（ENV-FSM-20261011）；B01/B02/B04 已由上游合并且复验通过，旧 Python B03/B05/B06 留存为未解决路径（ENV-FSM-FIX-20261011；ENV-WIRING-MERGE-20261011）；新分支的 C++ ROS 2 Action Mock 已单独验收通过（ENV-CPP-ACTION-20261011），另一个独立规划分支已补验固定姿态及 V1/V2 输出，默认 TF、V1 状态预算和退出问题尚未解决（ENV-PLANNER-20261012）。规划分支同步主线后的 14 包 / 387 C++ 与独立 Mock 已复验，默认序列仍失败（ENV-PLANNER-MERGE-20261012）；新增场景/起点版本为 393 C++，5 秒 TF 诊断下 V2 与碰撞负例通过，默认入口和 V1 仍失败（ENV-PLANNER-SCENE-20261012）；原规划 PR #3 已由上游合入主线，源码树未变；新观测到内部 FJT 客户端未就绪导致执行失败，5 秒诊断通过但未修复（ENV-PLANNER-MAIN-20261012）。轨迹端口独立分支已补验，但成功执行出现运行证明丢失/230，FSM 取消桥与默认服务绑定仍待完成（ENV-TRAJECTORY-20261012）。标定/TF离线交付与Fake坐标补验通过，但实测参数、采集时刻TF和ROS/Core时钟仍待接入（ENV-CALIBRATION-20261012）。轨迹身份更新后的463项与四个独立Fake场景通过，但默认MoveIt/FJT联合执行权门禁仍BLOCKED，真实规划输出超出当前窄执行能力，时间契约和取消宿主未完成（ENV-TRAJECTORY-GATE-20261012）。视觉增量的局部TF/安全helper及SIGINT清理已补验，但默认自动测试收集和真实FSM消费门禁仍未完成（ENV-VISION-SAFETY-20261012）。随后仍需完成两模块接线与完整任务闭环。新增视觉分支的公开离线测试及诊断 ROS 回放已补验，实时感知与 FSM 消费链仍未接通（ENV-VISION-ADAPTER-20261012）。现有 RGB-D 视觉、放置评测及场景资产作为后续适配输入；Gazebo 迁移版本、相机/工具外参和 NUC 部署仍待验证。详细接口及各步验收见硬件与传统视觉方案第 5 节。Phase 2A 的 Mock 通过不等于 Phase 2B 的 MoveIt / 完整轨迹通过；Web UI 客户端已实现，完整 FSM 与实机联调仍待验。
 
@@ -193,4 +216,4 @@ meituan-robotics-challenge-2026/
 
 历史配置：2026-09-23 用户曾确定实机使用 ROS 2 Humble（USER-HW-20260923、USER-HW-20260923-02），部署在 NUC 上的原生 Ubuntu 22.04（USER-HW-20260923-03、USER-HW-20260923-04）；2026-10-11 后续开发目标已随指定版本改为 Ubuntu 24.04 / Jazzy（USER-HW-20261011），不据此认定 NUC 已升级。开发电脑用于开发和跑仿真，并经 SSH 隧道远程查看 NUC（USER-HW-20260923-06、USER-HW-20260923-07）；S3 用 `aubo_ros2_driver`（USER-HW-20260923-08），与控制柜的兼容性未验证；NUC、S3、D435i 已到位（USER-HW-20260923-11），D435i 用 realsense-ros（USER-HW-20260923-09），实机和仿真规划均选用 MoveIt（USER-HW-20260923-10、USER-SIM-20260923）。Jazzy 驱动版本、NUC 部署和新 FSM 集成见 Q02、Q05、Q17、Q18。末端自制件可用 PolyU 3D 打印（已确认支持 PLA，其他材料待询）或低价网购（USER-EE-20260923），见 Q03；末端候选不局限于三种方案，设计暂以 BATTERY-DRAWING 图纸尺寸为准（USER-EE-20260923-02）。
 
-本仓库已公开到 GitHub，包含资料、demo 入口及自建仿真源码；视频和结果发布于 Release。构建步骤见 `demo/SETUP.md`。尚无实机验证结果。
+本仓库已公开到 GitHub，包含资料、demo 入口及自建仿真源码；视频和结果发布于 Release。构建步骤见 `demo/SETUP.md`。实机阶段的参与者确认和原始记录缺口见[验证范围](#验证范围)。

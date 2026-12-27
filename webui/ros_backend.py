@@ -47,6 +47,7 @@ class RosBackend:
             self.output_dir.mkdir(parents=True, exist_ok=False)
             (self.output_dir / "connection.json").write_text(json.dumps(asdict(self.config), indent=2) + "\n")
         self.journal = Journal(self.output_dir)
+        self._closing = False
         self._event("SESSION_STARTED", self.scope_note)
 
     def _public(self, task):
@@ -588,5 +589,15 @@ class RosBackend:
             return data
 
     def close(self):
-        if self.transport:
-            self.transport.close()
+        with self.lock:
+            if self._closing:
+                return
+            self._closing = True
+        # Transport shutdown may join a thread that needs this lock and can
+        # emit final status events. Leave the journal open until it returns.
+        try:
+            if self.transport:
+                self.transport.close()
+        finally:
+            with self.lock:
+                self.journal.close()

@@ -47,7 +47,7 @@ FJT 通过只读 Feedback/Status/GetResult 接入，不增加执行 Goal 客户�
 
 ## ROS 客户端配置参考
 
-以下保留后续 NUC 部署所需的配置说明，尚未进行实机验收。本阶段在隔离 Mock / Fake 工作空间验证，入口与观察限制见上文；不在真实设备上执行以下部署流程。
+以下保留 NUC 部署配置。整机八阶段的参与者确认见[项目说明](../README.md#验证范围)，操作台的实机运行记录仍待提供。本阶段在隔离 Mock / Fake 工作空间验证，入口与观察限制见上文；不在真实设备上执行以下部署流程。
 
 ```bash
 # 沿用该实机 ROS 环境已有的 ROS_DOMAIN_ID；未设置时页面显示配置缺失。
@@ -141,7 +141,7 @@ HTTP 202 只表示命令入队，**不是 ROS 受理**。真实 Action 回调分
 ```bash
 python3 -m unittest discover -s webui -p 'test_*.py' -v
 node --check webui/static/app.js
-node --test webui/test_p0.cjs
+node --test webui/test_p0.cjs webui/test_p1.cjs webui/test_p2.cjs
 # 独立测试容器中，source Jazzy 与接口 overlay 后：
 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST python3 -m webui.p0_integration_check --isolated-fixture
 # 历史相机/任务适配检查单独运行：webui.ros_integration_check --isolated-fixture

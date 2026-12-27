@@ -1,6 +1,7 @@
 """Offline checks of ROS ownership, stale feedback and hardware command boundaries."""
 
 from dataclasses import replace
+from contextlib import closing
 import json
 from pathlib import Path
 import tempfile
@@ -21,6 +22,9 @@ class Transport:
     def __init__(self):
         self.calls = []
 
+    def close(self):
+        pass
+
     def enqueue(self, *args):
         self.calls.append(args)
 
@@ -30,6 +34,7 @@ class RealBackendTests(unittest.TestCase):
         self.clock = Clock()
         self.clock.now = 1
         self.backend = RosBackend(RosConfig(domain_id=92), clock=self.clock)
+        self.addCleanup(self.backend.close)
         self.backend.transport = Transport()
         self.stamp = 1
 
@@ -217,8 +222,10 @@ class RealBackendTests(unittest.TestCase):
         self.assertEqual(backend.snapshot()["mode"], "ros")
 
     def test_task_persistence_and_expired_camera(self):
-        with tempfile.TemporaryDirectory() as directory:
-            self.backend = RosBackend(RosConfig(domain_id=92), Path(directory) / "session", clock=self.clock)
+        with tempfile.TemporaryDirectory() as directory, closing(
+            RosBackend(RosConfig(domain_id=92), Path(directory) / "session", clock=self.clock)
+        ) as backend:
+            self.backend = backend
             self.backend.transport = Transport()
             self.ready()
             identity = self.submit()["goal_id"]
@@ -340,6 +347,7 @@ class ImageTests(unittest.TestCase):
 class RealHttpTests(unittest.TestCase):
     def test_ros_routes_reject_demo_mutations_and_tunnel_host_is_explicit(self):
         backend = RosBackend()
+        self.addCleanup(backend.close)
         server = Server(("127.0.0.1", 0), backend, tunnel_ports=[8768])
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()

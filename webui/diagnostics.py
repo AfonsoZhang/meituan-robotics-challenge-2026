@@ -68,6 +68,10 @@ class Journal:
         self.nodes, self.edges = {}, {}
         self.persistent = output_dir is not None
 
+    def close(self):
+        """Release SQLite's file handle after the final transport events."""
+        self.db.close()
+
     def append(self, event):
         self.db.execute('INSERT INTO events VALUES (?, ?, ?, ?, ?, ?, ?)',
                         (event['seq'], event.get('task_id'), goal_key(event.get('goal_id')), event['module'], event['level'],
